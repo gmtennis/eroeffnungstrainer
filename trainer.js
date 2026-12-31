@@ -57,6 +57,9 @@ const cg = Chessground($('#board'), {
   drawable: { enabled: true, visible: true },
 });
 window.addEventListener('resize', () => document.body.dispatchEvent(new Event('chessground.resize')));
+// Chessground merkt sich die Brettposition und misst nur bei Größenänderung oder Scrollen neu. Verschiebt sich das Brett
+// bei gleicher Größe (Trainingsstart auf dem iPhone), träfen Tipper sonst falsche Felder: vor jeder Berührung neu messen.
+for (const type of ['touchstart', 'mousedown']) $('#board').addEventListener(type, () => cg.state.dom.bounds.clear(), { capture: true, passive: true });
 const styles = globalThis.mountStyles?.($('#styles'), { settings: S, save, cg });
 let boardFen = START;
 function setBoard(fen, { movable = 'both', lastMove, shapes = [] } = {}) {
