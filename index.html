@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Eröffnungen">
+<meta name="theme-color" content="#262421">
+<title>Eröffnungstrainer</title>
+<link rel="stylesheet" href="lib/chessground.base.css">
+<link rel="stylesheet" href="lib/chessground.brown.css">
+<link rel="stylesheet" href="lib/chessground.cburnett.css">
+<style>
+:root{--bg:#161512;--panel:#262421;--panel2:#302e2b;--line:#3d3a36;--text:#e8e6e3;--muted:#9b9894;--accent:#3692e7;--good:#629924;--bad:#cc3333;--warn:#d59120}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.good{background:var(--good);border-color:var(--good);color:#fff}
+button.small{padding:2px 8px;font-size:12px}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=number],input[type=password],textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{width:100%;min-height:110px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0 12px 0 0;white-space:nowrap}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border-color:transparent}
+nav button.on{background:var(--panel2);border-color:var(--line);color:#fff;font-weight:600}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;text-align:center;margin-left:4px}
+.badge.blue{background:var(--accent)}
+.repsel{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(280px,600px) minmax(300px,1fr);gap:20px;padding:16px;max-width:1300px;margin:0 auto}
+@media (min-width:861px){#boardwrap{position:sticky;top:12px;align-self:start}}
+@media (max-width:860px){main{grid-template-columns:1fr;padding:12px}}
+#boardwrap{width:100%}
+#board{width:100%;aspect-ratio:1/1}
+#boardwrap{position:relative}
+#promo{position:absolute;top:0;left:0;width:100%;aspect-ratio:1/1;z-index:20;background:rgba(0,0,0,.45);border-radius:2px}
+#promo.hidden{display:none}
+#promo .pp{position:absolute;width:12.5%;height:12.5%;cursor:pointer;background:#b0b0b0;border-radius:50%;box-shadow:inset 0 0 25px 3px #808080;transition:all .15s}
+#promo .pp:hover{background:#d85000;box-shadow:inset 0 0 48px 8px #a43e00;border-radius:0}
+#promo .pp piece{position:absolute;inset:0;width:100%;height:100%;transform:scale(.8);transition:transform .15s;pointer-events:none}
+#promo .pp:hover piece{transform:none}
+.under{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.panel h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.muted{color:var(--muted)}
+.line{font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.9}
+.line span.mv{padding:2px 4px;border-radius:4px;cursor:pointer}
+.line span.mv:hover{background:var(--panel2)}
+.line span.mv.cur{background:var(--accent);color:#fff}
+.line span.mv.out{color:var(--warn)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+th{color:var(--muted);font-weight:500}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--panel2)}
+.bar{display:flex;height:16px;border-radius:3px;overflow:hidden;min-width:120px;font-size:10px;line-height:16px}
+.bar div{text-align:center;overflow:hidden;white-space:nowrap}
+.bw{background:#eee;color:#222}.bd{background:#888;color:#fff}.bb{background:#222;color:#ddd}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:3px 6px 3px 12px;margin:3px 4px 3px 0;font-weight:600}
+.chip.mine{border-color:var(--good)}
+.chip button{border:none;background:transparent;padding:0 4px;color:var(--muted)}
+.chip button:hover{color:var(--bad)}
+.feedback{font-size:16px;font-weight:600;min-height:26px}
+.feedback.good{color:#8fc94a}.feedback.bad{color:#ff6b6b}.feedback.info{color:#7ab8f5}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stat{background:var(--panel2);border-radius:6px;padding:8px 10px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.res{border-left:4px solid var(--line);padding:8px 10px;margin:8px 0;background:var(--panel2);border-radius:4px}
+.res.dev{border-color:var(--bad)}.res.gap{border-color:var(--warn)}.res.ok{border-color:var(--good)}
+.hidden{display:none!important}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;max-width:90vw}
+#toast.show{opacity:1}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:300px}
+dialog::backdrop{background:#0008}
+label{display:block;margin:8px 0 4px;color:var(--muted);font-size:12px}
+.lines-list{max-height:360px;overflow:auto}
+.lines-list div{padding:4px 6px;border-radius:4px;cursor:pointer;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.lines-list div:hover{background:var(--panel2)}
+details summary{cursor:pointer;color:var(--muted);margin:4px 0}
+.kbd{font-size:11px;color:var(--muted)}
+a{color:#7ab8f5}
+.trow{display:grid;grid-template-columns:minmax(120px,1fr) 52px 74px minmax(110px,170px) 28px;gap:6px;align-items:center;padding:3px 4px;border-bottom:1px solid var(--line);font-size:13px}
+.trow.thead{color:var(--muted);font-size:12px}
+.trow:not(.thead):hover{background:var(--panel2)}
+.trow.cur{background:#3692e733}
+.trow .mvcell{display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+.trow .tog{width:18px;text-align:center;color:var(--muted);cursor:pointer;flex:none;user-select:none}
+.trow .san{cursor:pointer;font-weight:600}
+.trow .san:hover{text-decoration:underline}
+.trow .add{padding:0 6px;font-size:12px}
+.trow.msg{display:block;color:var(--muted);font-size:12px}
+@media (max-width:520px){.trow{grid-template-columns:minmax(100px,1fr) 44px 0 90px 26px}.trow>div:nth-child(3){visibility:hidden}}
+</style>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+<header>
+  <h1>♞ Eröffnungstrainer</h1>
+  <nav id="tabs">
+    <button data-tab="build" class="on">Repertoire</button>
+    <button data-tab="tree">Eröffnungsbaum</button>
+    <button data-tab="train">Training <span id="dueBadge" class="badge hidden"></span></button>
+    <button data-tab="courses">Kurse <span id="courseBadge" class="badge hidden"></span></button>
+    <button data-tab="games">Partien-Check</button>
+    <button data-tab="settings">Einstellungen</button>
+  </nav>
+  <div class="repsel">
+    <select id="repSelect" title="Repertoire wählen"></select>
+    <button class="small" id="repNew">+ Neu</button>
+    <button class="small" id="repRename">Umbenennen</button>
+    <button class="small" id="repDelete">Löschen</button>
+  </div>
+</header>
+
+<main>
+  <div id="boardwrap">
+    <div id="board"></div>
+    <div id="promo" class="cg-wrap hidden"></div>
+    <div class="under" id="buildControls">
+      <button id="navStart" title="Anfang (Pos1)">⏮</button>
+      <button id="navBack" title="Zurück (←)">◀</button>
+      <button id="navFwd" title="Vor (→)">▶</button>
+      <button id="navEnd" title="Ende (Ende)">⏭</button>
+      <button id="flip" title="Brett drehen">⇅</button>
+      <label style="margin:0 0 0 10px;display:flex;gap:6px;align-items:center;color:var(--text);font-size:13px"><input type="checkbox" id="editMode" checked> Gespielte Züge ins Repertoire übernehmen</label>
+    </div>
+    <div class="under hidden" id="trainControls"></div>
+  </div>
+
+  <div id="side">
+    <!-- BUILD -->
+    <section id="tab-build">
+      <div class="panel">
+        <h2>Zugfolge <span id="openingName" class="muted" style="text-transform:none;letter-spacing:0"></span></h2>
+        <div id="pathLine" class="line"></div>
+        <div class="kbd">Pfeiltasten ← → zum Navigieren · orange = noch nicht im Repertoire</div>
+      </div>
+      <div class="panel">
+        <h2>Repertoire in dieser Stellung</h2>
+        <div id="repMoves"></div>
+        <div class="row" style="margin-top:10px">
+          <button id="addLine">Aktuelle Linie hinzufügen</button>
+          <button id="trainHere" class="primary">Ab hier trainieren</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Lichess Opening Explorer <select id="exDb" class="small" style="float:right;padding:2px 6px;font-size:12px"><option value="lichess">Lichess-Partien</option><option value="masters">Meisterpartien</option></select></h2>
+        <div id="engine"></div>
+        <div id="explorer" class="muted">…</div>
+      </div>
+      <div class="panel">
+        <h2>Übersicht</h2>
+        <div class="stats" id="repStats"></div>
+        <details style="margin-top:10px"><summary>Alle Linien anzeigen</summary><div id="linesList" class="lines-list"></div></details>
+      </div>
+      <div class="panel">
+        <h2>Import / Export</h2>
+        <label>PGN einfügen (Varianten werden übernommen, mehrere Partien/Kapitel möglich)</label>
+        <textarea id="pgnIn" placeholder="1. e4 e5 2. Nf3 Nc6 (2... d6 3. d4) 3. Bb5 a6 *"></textarea>
+        <div class="row">
+          <button id="pgnImport">PGN importieren</button>
+          <input type="file" id="pgnFile" accept=".pgn,.txt" class="hidden">
+          <button id="pgnFileBtn">PGN-Datei laden…</button>
+        </div>
+        <label>Lichess-Studie importieren (URL einer öffentlichen Studie oder eines Kapitels)</label>
+        <div class="row"><input type="text" id="studyUrl" placeholder="https://lichess.org/study/abcd1234" style="flex:1;min-width:200px"><button id="studyImport">Laden</button></div>
+        <label>Export</label>
+        <div class="row"><button id="pgnExport">Als PGN herunterladen</button><button id="pgnCopy">PGN kopieren</button></div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Tipp: Die exportierte PGN kannst du in eine Lichess-Studie importieren (Studie → Kapitel hinzufügen → PGN).</div>
+      </div>
+    </section>
+
+    <!-- TREE -->
+    <section id="tab-tree" class="hidden">
+      <div class="panel">
+        <h2>Lichess-Eröffnungsbaum <span id="treeOpening" class="muted" style="text-transform:none;letter-spacing:0"></span></h2>
+        <div class="row">
+          <button id="treeFromStart">Ab Grundstellung</button>
+          <button id="treeFromHere">Ab aktueller Stellung</button>
+          <button id="treeAuto" class="primary">Hauptlinien aufklappen</button>
+          <button id="treeCollapse">Alles zuklappen</button>
+        </div>
+        <div class="row">
+          <label style="margin:0">Quelle</label>
+          <select id="treeDb"><option value="lichess">Lichess-Partien</option><option value="masters">Meisterpartien</option></select>
+          <label style="margin:0 0 0 8px">Züge ausblenden unter</label>
+          <select id="treeMin"><option value="0">0 %</option><option value="1">1 %</option><option value="2" selected>2 %</option><option value="5">5 %</option><option value="10">10 %</option></select>
+        </div>
+        <div class="kbd">▸ klappt auf · Klick auf einen Zug zeigt die Stellung auf dem Brett (und klappt sie auf) · ＋ nimmt die Linie ins Repertoire · ✅ im Repertoire · ⚠ häufige Antwort, auf die du nicht vorbereitet bist</div>
+      </div>
+      <div class="panel" style="padding:6px 8px">
+        <div class="trow thead"><div>Zug</div><div>Anteil</div><div>Partien</div><div>Weiß / Remis / Schwarz</div><div></div></div>
+        <div id="treeView"></div>
+      </div>
+    </section>
+
+    <!-- TRAIN -->
+    <section id="tab-train" class="hidden"></section>
+
+    <!-- COURSES -->
+    <section id="tab-courses" class="hidden"></section>
+
+    <!-- GAMES -->
+    <section id="tab-games" class="hidden">
+      <div class="panel">
+        <h2>Eigene Lichess-Partien prüfen</h2>
+        <p class="muted" style="margin-top:0">Lädt deine letzten Partien und zeigt, wo du vom Repertoire abgewichen bist oder der Gegner etwas gespielt hat, worauf du noch nicht vorbereitet bist.</p>
+        <div class="row">
+          <input type="text" id="lUser" placeholder="Lichess-Benutzername">
+          <select id="lMax"><option>10</option><option selected>30</option><option>50</option><option>100</option></select>
+          <select id="lPerf"><option value="">alle Tempi</option><option value="bullet,blitz">Bullet+Blitz</option><option value="blitz,rapid,classical" selected>Blitz/Rapid/Klassisch</option><option value="rapid,classical">Rapid/Klassisch</option></select>
+          <button class="primary" id="checkGames">Prüfen</button>
+        </div>
+        <label style="display:flex;gap:6px;align-items:center;color:var(--text)"><input type="checkbox" id="hideOk" checked> Partien ohne Auffälligkeiten ausblenden</label>
+      </div>
+      <div id="gameResults"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="hidden">
+      <div class="panel">
+        <h2>Lichess-Zugang</h2>
+        <p class="muted" style="margin-top:0">Für den Opening Explorer und die Synchronisierung über eine Lichess-Studie brauchst du einen <a href="https://lichess.org/account/oauth/token/create?scopes[]=study:read&amp;scopes[]=study:write&amp;description=Eroeffnungstrainer" target="_blank" rel="noopener">persönlichen API-Token</a> (der Link kreuzt die Rechte „Private Studien lesen“ und „Studien erstellen/bearbeiten“ schon an). Er wird nur lokal in deinem Browser gespeichert, nur an lichess.org gesendet und nie synchronisiert – auf jedem Rechner einmal eintragen.</p>
+        <label>API-Token</label>
+        <div class="row"><input type="password" id="sToken" style="flex:1;min-width:220px" placeholder="lip_…"><button id="sTokenSave">Speichern</button></div>
+      </div>
+      <div class="panel">
+        <h2>Synchronisierung über Lichess-Studie</h2>
+        <p class="muted" style="margin-top:0">Dein Repertoire und dein Lernstand liegen zusätzlich in einer <b>privaten Studie</b> auf deinem Lichess-Konto – ein Kapitel pro Repertoire. Deine Kurse liegen in einer zweiten privaten Studie („Eröffnungstrainer – Kurse“). So haben alle Rechner (z. B. Windows und Mac) denselben Stand. Änderungen werden nach ~30 Sekunden hochgeladen und alle 10 Minuten abgeholt.</p>
+        <div id="studyStatus" style="margin:6px 0 10px"></div>
+        <div class="row" id="studyOff">
+          <button id="studyConnect" class="primary">Mit Lichess-Studie verbinden</button>
+          <input id="studyUrl" style="flex:1;min-width:220px" placeholder="optional: Link einer vorhandenen Studie">
+        </div>
+        <div class="row hidden" id="studyOn">
+          <button id="studySyncNow" class="primary">Jetzt synchronisieren</button>
+          <button id="studyLink" type="button">Studie auf Lichess öffnen</button>
+          <button id="studyDisconnect">Verbindung trennen</button>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Ohne Link sucht der Trainer die Studie „Eröffnungstrainer – Repertoire“ auf deinem Konto und legt sie an, falls es sie noch nicht gibt. Auf dem zweiten Rechner einfach ebenfalls „verbinden“ – gleichnamige Repertoires werden zusammengeführt. Kapitel bitte nicht in Lichess umsortieren oder bearbeiten; neue Kapitel mit Zügen werden als neue Repertoires übernommen.</div>
+      </div>
+      <div class="panel">
+        <h2>Brett und Figuren</h2>
+        <div id="styles"></div>
+      </div>
+      <div class="panel">
+        <h2>Explorer-Filter (Lichess-Partien)</h2>
+        <label>Wertungsbereiche</label>
+        <div class="row" id="sRatings"></div>
+        <label>Bedenkzeiten</label>
+        <div class="row" id="sSpeeds"></div>
+      </div>
+      <div class="panel">
+        <h2>Training</h2>
+        <label>Neue Züge pro Lerneinheit (eine angefangene Linie wird immer fertig gelernt)</label>
+        <input type="number" id="sNew" min="1" max="100" style="width:90px">
+        <label>Trainingstiefe: nur eigene Züge bis Zug … abfragen (0 = unbegrenzt)</label>
+        <input type="number" id="sMaxMove" min="0" max="200" style="width:90px">
+        <div class="muted" style="font-size:12px;margin-top:4px">Tiefere Züge bleiben im Repertoire, kommen aber nicht ins Training. „Ab hier trainieren“ ignoriert die Grenze.</div>
+      </div>
+      <div class="panel">
+        <h2>Datensicherung</h2>
+        <p class="muted" style="margin-top:0">Alle Daten liegen im lokalen Speicher dieses Browsers. Lege regelmäßig ein Backup an.</p>
+        <div class="row">
+          <button id="backupExport">Backup herunterladen (.json)</button>
+          <input type="file" id="backupFile" accept=".json" class="hidden">
+          <button id="backupImport">Backup importieren…</button>
+          <button id="resetSrs">Trainingsfortschritt zurücksetzen</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="repDialog">
+  <form method="dialog">
+    <h3 style="margin-top:0" id="repDialogTitle">Neues Repertoire</h3>
+    <label>Name</label>
+    <input type="text" id="repName" style="width:100%" required>
+    <label>Ich spiele mit</label>
+    <select id="repColor" style="width:100%"><option value="w">Weiß</option><option value="b">Schwarz</option></select>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button value="cancel" formnovalidate>Abbrechen</button>
+      <button value="ok" class="primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="confirmDialog">
+  <form method="dialog">
+    <p id="confirmText" style="margin-top:0;max-width:380px"></p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button value="cancel">Abbrechen</button>
+      <button value="ok" class="primary" id="confirmOk" style="background:var(--bad);border-color:var(--bad)">Löschen</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script src="shim.js"></script>
+<script src="lib/chess.classic.js"></script>
+<script src="core.js"></script>
+<script src="movetrainer.js"></script>
+<script src="training.js"></script>
+<script src="engine.js"></script>
+<script src="styles.js"></script>
+<script type="module" src="mobile.js"></script>
+</body>
+</html>
