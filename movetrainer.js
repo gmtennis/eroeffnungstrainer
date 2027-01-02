@@ -134,7 +134,7 @@
     // Was ist jetzt dran? auto = Zug vorspielen, show = mit Pfeil nachspielen, ask = abfragen, end = Durchgang zu Ende
     s.step = () => {
       const p = plan[s.lineNo]; if (!p) return null;
-      if (ply >= round.end) return { kind: 'end', line: p.line, round: round.kind, lineDone: round.kind === 'ask' && !round.wrong.size, learned: p.fresh.length > 0 };
+      if (ply >= round.end) return { kind: 'end', line: p.line, ply, round: round.kind, lineDone: round.kind === 'ask' && !round.wrong.size, learned: p.fresh.length > 0 };
       return { kind: round.plies.has(ply) ? round.kind : 'auto', round: round.kind, line: p.line, ply, move: p.line.moves[ply], retry: round.wrong.has(ply) };
     };
     s.advance = () => { ply++; };

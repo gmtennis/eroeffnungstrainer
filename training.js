@@ -52,7 +52,16 @@
     /* ---------- Einheit ---------- */
     const repSource = r => ({ name: r.name, lines: ET.repLines(r), cards: () => app.db().reps.find(x => x.id === r.id)?.cards || {},
       // mehrere eigene Züge im Repertoire: jeder zählt als richtig
-      other: (m, uci) => !!r.nodes[m.key]?.moves[uci] && 'right' });
+      other: (m, uci) => !!r.nodes[m.key]?.moves[uci] && 'right',
+      // Repertoires speichern keine Pfeile: Pläne aus einem Kurs, in dem dieselbe Stellung kommentiert ist
+      plan: m => {
+        const k = ET.fkey(m.fen);
+        for (const c of courses()) for (const l of allLines(c)) {
+          const hit = l.moves.find(x => (x.shapes?.length || x.text) && ET.fkey(x.fen) === k);
+          if (hit) return { shapes: hit.shapes, text: hit.text, from: c.name };
+        }
+        return null;
+      } });
     function courseSource(c, lines) {
       const own = ET.lineKeys(allLines(c));
       return { name: c.name, courseId: c.id, lines, cards: () => course(c.id)?.cards || {}, other: (m, uci) => own.has(m.key.split('|')[0] + '|' + uci) && 'alt' };
@@ -108,7 +117,7 @@
           $('#trainLine').innerHTML = lineHtml(line, line.moves.length, st.round === 'show' || st.lineDone, -1);
           if (st.round === 'show') { say('Linie gesehen – jetzt spielst du sie ohne Hilfe.', 'info'); await waitNext('Abfrage starten'); }
           else if (!st.lineDone) { say('Die falschen Züge kommen jetzt nochmal.', 'info'); await sleep(1100); }
-          else { say('✓ Linie geschafft!', 'good'); if (st.learned) await waitNext('Weiter'); else await sleep(900); }
+          else { await showPlan(st, gone); if (gone()) return; await waitNext(t.s.lineNo + 1 < t.s.lines ? 'Nächste Variante' : 'Fertig'); }
           if (gone()) return;
           t.s.next(); continue;
         }
@@ -130,6 +139,20 @@
         } else say(st.retry ? 'Nochmal: dein Zug!' : 'Dein Zug!', 'info');
         return;
       }
+    }
+    // Variante geschafft: bis zur Endstellung weiterspielen und dort die Pläne (Pfeile, Kommentar) stehen lassen
+    async function showPlan({ line, ply }, gone) {
+      const last = line.moves.length - 1, m = line.moves[last], plan = T.src.plan?.(m) || m, shapes = plan.shapes || [];
+      if (ply <= last) say('Die Variante läuft bis zum Ende …', 'info');
+      for (let i = ply; i <= last; i++) {
+        await sleep(250); if (gone()) return;
+        app.setBoard(line.moves[i].fen, { movable: 'none', lastMove: line.moves[i].uci });
+      }
+      app.setBoard(m.fen, { movable: 'none', lastMove: m.uci, shapes });
+      const box = $('#trainLine');
+      box.innerHTML = lineHtml(line, last + 1, true, last) + (plan.from && plan.text ? `<div style="font-family:system-ui,sans-serif;line-height:1.45;margin:2px 0 8px;user-select:text">${esc(plan.text)} <span class="muted">(${esc(plan.from)})</span></div>` : '');
+      box.scrollTop = box.querySelector('.cur').offsetTop - box.offsetTop - 12; // Kommentar zur Endstellung ins Bild
+      say(shapes.length || plan.text ? '✓ Variante geschafft! So geht es im Mittelspiel weiter:' : '✓ Variante geschafft!', 'good');
     }
     // Pfeile des Autors blass, damit der grüne Lernpfeil eindeutig bleibt
     const pale = shapes => (shapes || []).map(s => ({ ...s, brush: { green: 'paleGreen', red: 'paleRed', blue: 'paleBlue' }[s.brush] || s.brush }));
